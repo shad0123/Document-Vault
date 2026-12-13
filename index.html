@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Your private folders and documents, available anywhere.">
+  <title>Document Vault</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./config.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <button class="brand" id="brandButton" type="button" aria-label="Document Vault home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="img"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h3l2 2h6A2.5 2.5 0 0 1 20 9.5v7A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-9Z"/><path d="M12 10v6M9.5 13.5 12 16l2.5-2.5"/></svg>
+      </span>
+      <span>
+        <strong>Document Vault</strong>
+        <small>Private folders, anywhere</small>
+      </span>
+    </button>
+
+    <div class="topbar-actions">
+      <button class="button button-ghost hidden" id="installButton" type="button">Install app</button>
+      <span class="user-chip hidden" id="userChip"></span>
+      <button class="button button-ghost hidden" id="signOutButton" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="setup-card hidden" id="setupView" aria-labelledby="setupTitle">
+      <div class="setup-icon" aria-hidden="true">⚙</div>
+      <p class="eyebrow">One small setup step</p>
+      <h1 id="setupTitle">Connect Supabase to finish setup</h1>
+      <p>Open <code>config.js</code> and replace the two placeholder values with your Supabase project URL and publishable key. Never put a secret or service-role key in this website.</p>
+      <div class="code-block">SUPABASE_URL: "https://your-project.supabase.co"<br>SUPABASE_PUBLISHABLE_KEY: "your-publishable-key"</div>
+      <p class="muted">After saving the file, refresh this page. Full database and hosting steps are in <code>README.md</code>.</p>
+    </section>
+
+    <section class="auth-layout hidden" id="authView" aria-labelledby="authTitle">
+      <div class="auth-copy">
+        <p class="eyebrow">Your personal document space</p>
+        <h1 id="authTitle">Every file, beautifully organised.</h1>
+        <p>Create private folders, upload documents from any device, and open HTML pages, PDFs, images, audio and video in a focused fullscreen viewer.</p>
+        <ul class="feature-list">
+          <li><span>✓</span> Private account and folders</li>
+          <li><span>✓</span> Single-file HTML runs fullscreen</li>
+          <li><span>✓</span> Installable on phone and computer</li>
+        </ul>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist" aria-label="Account access">
+          <button class="auth-tab active" id="signInTab" type="button" role="tab" aria-selected="true">Sign in</button>
+          <button class="auth-tab" id="signUpTab" type="button" role="tab" aria-selected="false">Create account</button>
+        </div>
+
+        <form id="authForm" novalidate>
+          <label>
+            Email address
+            <input id="emailInput" name="email" type="email" autocomplete="email" placeholder="Enter your email" required>
+          </label>
+          <label>
+            Password
+            <input id="passwordInput" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" required>
+          </label>
+          <p class="form-message hidden" id="authMessage" role="status"></p>
+          <button class="button button-primary button-wide" id="authSubmitButton" type="submit">Sign in</button>
+        </form>
+
+        <button class="text-button" id="resetPasswordButton" type="button">Forgot password?</button>
+        <p class="auth-note">Your folders and documents are visible only to your account.</p>
+      </div>
+    </section>
+
+    <section class="hidden" id="appView">
+      <div id="homeView">
+        <div class="hero-panel">
+          <div>
+            <p class="eyebrow">Private workspace</p>
+            <h1>Your folders</h1>
+            <p>Keep study notes, web pages and important documents together.</p>
+          </div>
+          <div class="hero-stats" aria-label="Account summary">
+            <div><strong id="folderCount">0</strong><span>Folders</span></div>
+            <div><strong id="documentCount">0</strong><span>Documents</span></div>
+            <div><strong id="storageUsed">0 B</strong><span>Stored</span></div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="folderSearchInput" type="search" placeholder="Search folders" autocomplete="off">
+          </label>
+          <button class="button button-primary" id="createFolderButton" type="button">+ New folder</button>
+        </div>
+
+        <div class="loading-state hidden" id="homeLoading">Loading your folders…</div>
+        <div class="empty-state hidden" id="folderEmptyState">
+          <div class="empty-icon" aria-hidden="true">▱</div>
+          <h2>No folders yet</h2>
+          <p>Create your first folder, then upload HTML files or other documents into it.</p>
+          <button class="button button-primary" id="emptyCreateFolderButton" type="button">Create folder</button>
+        </div>
+        <div class="empty-state hidden" id="folderNoResults">
+          <div class="empty-icon" aria-hidden="true">⌕</div>
+          <h2>No matching folders</h2>
+          <p>Try a different search.</p>
+        </div>
+        <div class="folder-grid" id="folderGrid" aria-live="polite"></div>
+      </div>
+
+      <div class="hidden" id="folderView">
+        <button class="back-button" id="backButton" type="button">← All folders</button>
+        <div class="folder-heading">
+          <div class="folder-heading-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M3.5 7A2.5 2.5 0 0 1 6 4.5h3.2l2 2.2H18a2.5 2.5 0 0 1 2.5 2.5v8.3A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5V7Z"/></svg>
+          </div>
+          <div>
+            <p class="eyebrow">Folder</p>
+            <h1 id="currentFolderName">Folder</h1>
+            <p id="currentFolderMeta">0 documents</p>
+          </div>
+          <div class="folder-heading-actions">
+            <button class="button button-ghost" id="renameCurrentFolderButton" type="button">Rename</button>
+            <button class="button button-danger-ghost" id="deleteCurrentFolderButton" type="button">Delete</button>
+          </div>
+        </div>
+
+        <div class="upload-panel" id="uploadPanel">
+          <input class="visually-hidden" id="fileInput" type="file" multiple>
+          <div class="upload-icon" aria-hidden="true">⇪</div>
+          <div>
+            <strong>Upload documents</strong>
+            <p>Drop files here or choose them from your device. Maximum 50 MB per file.</p>
+          </div>
+          <button class="button button-primary" id="chooseFilesButton" type="button">Choose files</button>
+        </div>
+        <div class="upload-status hidden" id="uploadStatus" aria-live="polite"></div>
+
+        <div class="toolbar document-toolbar">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="documentSearchInput" type="search" placeholder="Search documents" autocomplete="off">
+          </label>
+          <label class="sort-box">
+            <span>Sort</span>
+            <select id="documentSortSelect">
+              <option value="recent">Recently added</option>
+              <option value="name">Name A–Z</option>
+              <option value="size">Largest first</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="loading-state hidden" id="documentsLoading">Loading documents…</div>
+        <div class="empty-state hidden" id="documentEmptyState">
+          <div class="empty-icon" aria-hidden="true">▤</div>
+          <h2>This folder is empty</h2>
+          <p>Upload a single-file HTML page, PDF, image or another document to get started.</p>
+        </div>
+        <div class="empty-state hidden" id="documentNoResults">
+          <div class="empty-icon" aria-hidden="true">⌕</div>
+          <h2>No matching documents</h2>
+          <p>Try a different search.</p>
+        </div>
+        <div class="document-grid" id="documentGrid" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="modal" id="nameDialog">
+    <form method="dialog" id="nameForm">
+      <h2 id="nameDialogTitle">New folder</h2>
+      <p id="nameDialogDescription">Give this folder a clear name.</p>
+      <label>
+        <span id="nameDialogLabel">Folder name</span>
+        <input id="nameInput" type="text" maxlength="120" autocomplete="off" required>
+      </label>
+      <div class="modal-actions">
+        <button class="button button-ghost" id="nameCancelButton" type="button">Cancel</button>
+        <button class="button button-primary" id="nameSaveButton" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="confirmDialog">
+    <form method="dialog" id="confirmForm">
+      <div class="confirm-icon" aria-hidden="true">!</div>
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p id="confirmMessage"></p>
+      <div class="modal-actions">
+        <button class="button button-ghost" id="confirmCancelButton" type="button">Cancel</button>
+        <button class="button button-danger" id="confirmActionButton" type="submit">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <section class="viewer hidden" id="viewer" aria-label="Document viewer">
+    <div class="viewer-bar">
+      <button class="viewer-button" id="viewerCloseButton" type="button" aria-label="Close viewer">×</button>
+      <div class="viewer-title-wrap">
+        <strong id="viewerTitle">Document</strong>
+        <span id="viewerMeta"></span>
+      </div>
+      <button class="viewer-button viewer-text-button" id="viewerDownloadButton" type="button">Download</button>
+      <button class="viewer-button" id="viewerFullscreenButton" type="button" aria-label="Toggle fullscreen">⛶</button>
+    </div>
+    <div class="viewer-body" id="viewerBody">
+      <div class="viewer-loading" id="viewerLoading">Opening document…</div>
+    </div>
+  </section>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
